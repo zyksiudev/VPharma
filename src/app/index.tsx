@@ -1,98 +1,113 @@
-import * as Device from "expo-device";
-import { Platform, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+// src/app/index.tsx
+import { Session } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  SafeAreaView,
+  StatusBar,
+  StyleSheet,
+  View,
+} from "react-native";
+import { supabase } from "../../lib/supabase";
 
-import { AnimatedIcon } from "@/components/animated-icon";
-import { HintRow } from "@/components/hint-row";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { WebBadge } from "@/components/web-badge";
-import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import ActionButtons from "../../components/ActionButtons";
+import Auth from "../../components/Auth";
+import CaregiverCMS from "../../components/CaregiverCMS";
+import MainHeader from "../../components/MainHeader";
+import NotificationContent from "../../components/NotificationContent";
 
-function getDevMenuHint() {
-  if (Platform.OS === "web") {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // 1. Sprawdź sesję przy starcie
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      if (s) fetchUserRole(s.user.id);
+      else setLoading(false);
+    });
+
+    // 2. Słuchaj zmian stanu (logowanie/wylogowanie)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (s) fetchUserRole(s.user.id);
+      else {
+        setRole(null);
+        setLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Funkcja pobierająca rolę z tabeli profiles
+  async function fetchUserRole(userId: string) {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .single();
+
+    if (!error && data) setRole(data.role);
+    setLoading(false);
   }
-  if (Device.isDevice) {
+
+  if (loading) {
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color="#1A73E8" />
+      </View>
     );
   }
-  const shortcut = Platform.OS === "android" ? "cmd+m (or ctrl+m)" : "cmd+d";
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === "web" && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor="#1A1F2C" />
+      <View style={styles.globalContainer}>
+        {!session ? (
+          <View style={styles.authWrapper}>
+            <Auth />
+          </View>
+        ) : role === "opiekun" ? (
+          <CaregiverCMS />
+        ) : (
+          <View style={styles.appWrapper}>
+            <MainHeader />
+            <NotificationContent />
+            <ActionButtons />
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: { flex: 1, backgroundColor: "#1A1F2C" },
+  globalContainer: { flex: 1, backgroundColor: "#1A1F2C" },
+  loader: {
     flex: 1,
+    backgroundColor: "#1A1F2C",
     justifyContent: "center",
-    flexDirection: "row",
+    alignItems: "center",
   },
-  safeArea: {
+  appWrapper: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: "center",
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    width: "100%",
+    maxWidth: 500,
+    backgroundColor: "#F8F9FA",
+    alignSelf: "center",
   },
-  heroSection: {
-    alignItems: "center",
+  authWrapper: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 450,
     justifyContent: "center",
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: "center",
-  },
-  code: {
-    textTransform: "uppercase",
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: "stretch",
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    alignSelf: "center",
   },
 });
