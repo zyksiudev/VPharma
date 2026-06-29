@@ -1193,3 +1193,4 @@ const styles = StyleSheet.create({
   },
   sendFeedbackBtnTxt: { color: "#FFF", fontWeight: "bold" },
 });
+// Exportujemy komponent, aby można go było używać w innych częściach aplikacji
