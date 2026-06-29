@@ -1,17 +1,17 @@
 // components/CaregiverCMS.tsx
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Switch,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { supabase } from "../lib/supabase";
 import { getDetailedMedicine } from "../src/api/nfzApi";
@@ -799,7 +799,7 @@ export default function CaregiverCMS() {
           </View>
         )}
       </View>
-      
+
       {/* MODAL FORMULARZA ZGŁASZANIA BŁĘDÓW / PROPOZYCJI */}
       <Modal visible={showFeedbackModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -826,9 +826,9 @@ export default function CaregiverCMS() {
                 <Text style={styles.modalTabTxt}>💡 Propozycja zmian</Text>
               </TouchableOpacity>
             </View>
-                <View style={styles.schedulerContainer}>
-        <CaregiverScheduler caregiverId={caregiverId} />
-      </View>
+            <View style={styles.schedulerContainer}>
+              <CaregiverScheduler caregiverId={caregiverId} />
+            </View>
             <TextInput
               style={styles.modalInput}
               value={feedbackContent}
